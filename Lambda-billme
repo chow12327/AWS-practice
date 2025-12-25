@@ -1,0 +1,36 @@
+import csv
+import json
+import boto3
+import uuid
+from io import StringIO
+
+s3 = boto3.client("s3")
+BUCKET = "your-bucket-name"
+
+def lambda_handler(event, context):
+    request_id = str(uuid.uuid4())
+
+    body = event.get("body")
+    if not body:
+        return {"statusCode": 400, "body": "No file provided"}
+
+    csv_text = body
+    reader = csv.DictReader(StringIO(csv_text))
+
+    rows = list(reader)
+
+    # Save raw CSV
+    s3.put_object(
+        Bucket=BUCKET,
+        Key=f"costs/{request_id}/raw.csv",
+        Body=csv_text
+    )
+
+    return {
+        "statusCode": 200,
+        "body": json.dumps({
+            "request_id": request_id,
+            "row_count": len(rows),
+            "columns": reader.fieldnames
+        })
+    }
